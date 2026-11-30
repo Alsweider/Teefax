@@ -93,6 +93,9 @@ teefax --macro add tee 3m "Tee fertig!"
 # Makro aufrufen
 teefax tee
 
+# Makro mit anderer Zeit aufrufen (ersetzt die gespeicherte Zeit)
+teefax tee 5m
+
 # Alle Makros anzeigen
 teefax --macro list
 
@@ -100,7 +103,9 @@ teefax --macro list
 teefax --macro remove tee
 ```
 
-Makros werden als `macro <Name> = <Argumente>`-Zeilen in der `teefax.ini` gespeichert. Makronamen dürfen nur Buchstaben und Ziffern enthalten und dürfen keine reservierten Optionsnamen (z. B. `--loop`) sein. Beim Aufruf werden die gespeicherten Argumente automatisch expandiert, bevor alle weiteren Parameter ausgewertet werden.
+Makros werden als `macro <Name> = <Argumente>`-Zeilen in der `teefax.ini` gespeichert. Makronamen dürfen nur Buchstaben und Ziffern enthalten und dürfen keine reservierten Optionsnamen (z. B. `--loop`) sein. Beim Aufruf werden die gespeicherten Argumente automatisch expandiert, bevor alle weiteren Parameter ausgewertet werden. Beim Start nennt Teefax das aufgerufene Makro in der Startzeile (`… | Makro: "tee"`).
+
+Zusätzliche Angaben beim Aufruf haben Vorrang vor dem Makro: Eine Zeitangabe ersetzt die Zeit des Makros, ein Text ersetzt die Notiz des Makros, unabhängig von der Reihenfolge. Alle übrigen Optionen des Makros bleiben erhalten. Enthält das Makro einen festen Zeitpunkt (`--at`), bleibt dieser maßgebend und eine zusätzlich angegebene Dauer wird dann ignoriert.
 
 ---
 

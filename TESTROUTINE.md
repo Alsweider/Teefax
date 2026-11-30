@@ -507,6 +507,77 @@ teefax --macro add bad-name 1s
 
 - [ ] Fehlermeldung (ungültiger Name — Sonderzeichen nicht erlaubt), Exit-Code 1
 
+### 15.5 Anzeige beim Start
+
+```
+teefax --macro add tee 5s --mute "Tee fertig"
+teefax tee
+```
+
+- [ ] Die Startzeile endet mit ` | Makro: "tee"` (Meldungsfenster nach Ablauf mit OK schließen)
+- [ ] Der Zusatz steht hinter der Zeitangabe und vor etwaigen weiteren Zusätzen (`(async sound)`, `| Fokus:`, `| Oeffnet:`)
+- [ ] Sprachen: mit `--lang de|en|fr|pt|ru` lautet der Zusatz `Makro` / `Macro` / `Macro` / `Macro` / `Makros`
+- [ ] Ohne Makro (`teefax 5s`) erscheint kein solcher Zusatz
+
+### 15.6 Vorrang der Kommandozeile vor dem Makro
+
+Voraussetzung: Makro `tee` wie in 15.5 (`5s --mute "Tee fertig"`).
+
+```
+teefax tee 2s
+teefax 2s tee
+```
+
+- [ ] Startzeile zeigt `2s` (**nicht** `7s`); die Reihenfolge der Angaben spielt keine Rolle
+- [ ] Meldungsfenster zeigt weiterhin „Tee fertig" (Notiz des Makros bleibt erhalten)
+
+```
+teefax tee 2
+```
+
+- [ ] Läuft **2 Sekunden** (nackte Zahl ersetzt die Makrozeit, wie bei `teefax 2`)
+- [ ] Notiz bleibt „Tee fertig"
+
+```
+teefax tee "Eigener Text"
+teefax "Eigener Text" tee
+```
+
+- [ ] Dauer bleibt 5 s (aus dem Makro)
+- [ ] Fenstertitel und Meldungsfenster zeigen „Eigener Text", **nicht** „Tee fertig" (in beiden Reihenfolgen)
+
+```
+teefax tee 2s "Eigener Text"
+```
+
+- [ ] Beides ersetzt: 2 s, Notiz „Eigener Text"
+
+```
+teefax --macro add teepa 8s --prealarm 3 --mute --nomsg
+teefax teepa 5s
+```
+
+- [ ] Läuft 5 s (**nicht** 13 s)
+- [ ] Voralarm des Makros bleibt erhalten: drei Beeps in den letzten 3 Sekunden; kein Alarmton, kein Meldungsfenster
+
+```
+teefax --macro add schleife 10s --loop 3 --mute --nomsg
+teefax schleife 2s
+```
+
+- [ ] 3 Durchläufe zu je 2 s (**nicht** je 12 s)
+
+```
+teefax --macro add termin --at HH:MM "Termin"    (HH:MM ca. 2 Minuten in der Zukunft)
+teefax termin 5m
+teefax 5m termin
+```
+
+- [ ] Der feste Zeitpunkt des Makros bleibt maßgebend (**kein** 5-Minuten-Timer)
+- [ ] Die Dauer `5m` erscheint **nicht** als Notiz; Meldungsfenster zeigt „Termin" (in beiden Reihenfolgen)
+
+Danach die Testmakros entfernen: `teefax --macro remove tee`, `teepa`, `schleife`, `termin`.
+
 INI danach wieder löschen / leeren.
 
 ---

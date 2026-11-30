@@ -1372,6 +1372,7 @@ struct TimerConfig {
     // Benachrichtigung
     bool      showMessage = true;
     string    customMsg;
+    string    macroName;      // Name des aufgerufenen Makros (leer, wenn keines)
 
     // Aktionen nach Ablauf
     string    openFile;
@@ -1568,10 +1569,22 @@ static int handleMacroCommands(vector<string>& args) {
     return -1; // kein --macro gefunden
 }
 
+// Ergebnis der Makro-Expansion: Name des aufgerufenen Makros und Lage der
+// eingesetzten Tokens in der Argumentliste. parseArguments() braucht Letzteres,
+// um Zeit- und Textangaben des Makros von denen der Kommandozeile zu trennen:
+// Was der Aufrufer ausdrücklich angibt, hat Vorrang vor dem Makro.
+struct MacroExpansion {
+    string name;        // leer, wenn kein Makro aufgerufen wurde
+    int    start = -1;  // Index des ersten eingesetzten Tokens in args
+    int    count = 0;   // Anzahl der eingesetzten Tokens
+};
+
 // Ersetzt den ersten passenden CLI-Makronamen durch seine gespeicherten Tokens.
 // Nur CLI-Argumente werden geprüft (ab cliStart), damit INI-Tokens nicht
 // versehentlich als Makronamen ausgewertet werden.
-static void expandMacroInArgs(vector<string>& args, int argc) {
+// Gibt Name und Lage der eingesetzten Tokens zurück (name leer = kein Makro).
+static MacroExpansion expandMacroInArgs(vector<string>& args, int argc) {
+    MacroExpansion result;
     auto macros = loadMacros();
     int cliStart = static_cast<int>(args.size()) - (argc - 1);
     if (cliStart < 0) cliStart = 0;
@@ -1600,9 +1613,14 @@ static void expandMacroInArgs(vector<string>& args, int argc) {
             vector<string> expanded = tokenizeConfigLine(it->second);
             args.erase(args.begin() + i);
             args.insert(args.begin() + i, expanded.begin(), expanded.end());
+            // Nach dem erase() verweist 'a' nicht mehr auf den Makronamen: it->first nutzen.
+            result.name  = it->first;
+            result.start = i;
+            result.count = static_cast<int>(expanded.size());
             break; // nur einmal expandieren
         }
     }
+    return result;
 }
 
 // Deaktiviert QuickEdit, sofern ein Timer gestartet wird.
@@ -1628,10 +1646,24 @@ static void setupQuickEdit(const vector<string>& args, int argc) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 // Parst die kombinierte Argumentliste (INI + CLI) in cfg.
+// 'mx' beschreibt, welche Tokens aus einem Makro stammen. Zeit- und Textangaben des
+// Makros werden getrennt gesammelt und nur verwendet, wenn die übrigen Argumente
+// keine eigene Zeit bzw. Notiz enthalten: Was der Aufrufer angibt, hat Vorrang.
 // Rückgabe: -1 = Timer starten; 0 = Exit OK; 1 = Exit Fehler.
-static int parseArguments(const vector<string>& args, TimerConfig& cfg) {
+static int parseArguments(const vector<string>& args, TimerConfig& cfg,
+                          const MacroExpansion& mx) {
     const int nArgs = static_cast<int>(args.size());
-    bool timeTokenSeen = false; // true, sobald ein Argument als Zeit akzeptiert wurde
+    bool timeTokenSeen = false; // true, sobald ein Argument (außerhalb des Makros) als Zeit akzeptiert wurde
+
+    // Angaben, die aus dem Makro stammen (siehe Kommentar oben); Einrechnung nach der Schleife.
+    long long macroMs       = 0;
+    bool      macroTimeSeen = false;
+    string    macroNote;
+    bool      atFromMacro   = false; // --at wurde vom Makro geliefert (nicht vom Aufrufer)
+
+    auto inMacro = [&](int idx) {
+        return mx.start >= 0 && idx >= mx.start && idx < mx.start + mx.count;
+    };
 
     for (int i = 0; i < nArgs; ++i) {
         const string& arg = args[i];
@@ -1683,6 +1715,7 @@ static int parseArguments(const vector<string>& args, TimerConfig& cfg) {
             cfg.asyncSound = true;
 
         } else if ((arg == "--at" || arg == "-a" || arg == "--until") && i + 1 < nArgs) {
+            atFromMacro = inMacro(i); // i zeigt hier noch auf das Schlüsselwort selbst
             string first = args[++i];
             long long year; // long long: %d/int wuerde Jahreszahlen jenseits ~2,147 Mrd. lautlos verfaelschen
             int month, day;
@@ -1798,25 +1831,50 @@ static int parseArguments(const vector<string>& args, TimerConfig& cfg) {
             snprintf(buf, sizeof(buf), t(Str::ERROR_UNKNOWN_OPTION), arg.c_str());
             cout << buf << "\n"; return 1;
 
-        } else if (!cfg.useAtTime) {
-            bool bareAfterTime = timeTokenSeen && isBareNumber(arg);
-            if (isValidTimeExpression(arg) && !bareAfterTime) {
-                long long possible = parseTime(arg);
-                if (cfg.ms > MAX_MS - possible) cfg.ms = MAX_MS;
-                else cfg.ms += possible;
-                timeTokenSeen = true;
-            } else if (isStandaloneUnit(arg)) {
-                char buf[256];
-                snprintf(buf, sizeof(buf), t(Str::ERROR_DETACHED_UNIT), arg.c_str());
-                cout << buf << "\n"; return 1;
-            } else if (cfg.customMsg.empty()) {
-                cfg.customMsg = arg;
-            }
+        } else {
+            // Unbenanntes Argument: Zeitangabe oder Notiz. Tokens aus dem Makro werden
+            // getrennt von allen übrigen gezählt (eigene Summe, eigenes "Zeit gesehen",
+            // eigene Notiz), damit die Angaben des Aufrufers das Makro verdrängen können.
+            const bool fromMacro = inMacro(i);
+            long long& tokMs   = fromMacro ? macroMs       : cfg.ms;
+            bool&      tokSeen = fromMacro ? macroTimeSeen : timeTokenSeen;
+            string&    tokNote = fromMacro ? macroNote     : cfg.customMsg;
 
-        } else if (cfg.customMsg.empty()) {
-            cfg.customMsg = arg;
+            if (!cfg.useAtTime) {
+                bool bareAfterTime = tokSeen && isBareNumber(arg);
+                if (isValidTimeExpression(arg) && !bareAfterTime) {
+                    long long possible = parseTime(arg);
+                    if (tokMs > MAX_MS - possible) tokMs = MAX_MS;
+                    else tokMs += possible;
+                    tokSeen = true;
+                } else if (isStandaloneUnit(arg)) {
+                    char buf[256];
+                    snprintf(buf, sizeof(buf), t(Str::ERROR_DETACHED_UNIT), arg.c_str());
+                    cout << buf << "\n"; return 1;
+                } else if (tokNote.empty()) {
+                    tokNote = arg;
+                }
+
+            } else if (cfg.useAtTime && (fromMacro || atFromMacro) && isValidTimeExpression(arg)) {
+                // Fester Zeitpunkt (--at) zusammen mit einer Dauer, die aus einem Makro stammt
+                // oder neben einem Makro-Zeitpunkt steht: die Dauer ist gegenstandslos und wird
+                // übergangen, statt als Notiz zu erscheinen.
+
+            } else if (tokNote.empty()) {
+                tokNote = arg;
+            }
         }
     }
+
+    // Makro-Angaben einrechnen, sofern der Aufrufer nichts Eigenes angegeben hat.
+    // Bei --at / --every bleibt cfg.ms unangetastet: der feste Zeitpunkt ist maßgebend.
+    if (macroTimeSeen && !timeTokenSeen && !cfg.useAtTime && !cfg.useEvery) {
+        if (cfg.ms > MAX_MS - macroMs) cfg.ms = MAX_MS;
+        else cfg.ms += macroMs;
+    }
+    if (cfg.customMsg.empty())
+        cfg.customMsg = macroNote;
+
     return -1; // weiter zum Timer
 }
 
@@ -1882,6 +1940,11 @@ static void printStartMessage(const TimerConfig& cfg) {
         }
     }
 
+    if (!cfg.macroName.empty()) {
+        snprintf(buf, sizeof(buf), t(Str::MACRO_TARGET),
+                 toConsole(toWideArgv(cfg.macroName)).c_str());
+        cout << buf;
+    }
     if (cfg.asyncSound)
         cout << t(Str::ASYNC_SUFFIX);
     if (!cfg.focusWindow.empty()) {
@@ -2537,7 +2600,7 @@ int main(int argc, char* argv[])
     }
 
     // Makro-Expansion: ersten passenden CLI-Makronamen ersetzen
-    expandMacroInArgs(args, argc);
+    const MacroExpansion macroExp = expandMacroInArgs(args, argc);
 
     // Systemprioritäten und Signal-Handler
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
@@ -2568,8 +2631,9 @@ int main(int argc, char* argv[])
 
     // Argumente parsen
     TimerConfig cfg;
+    cfg.macroName = macroExp.name;
     {
-        int result = parseArguments(args, cfg);
+        int result = parseArguments(args, cfg, macroExp);
         if (result >= 0) {
             restoreConsoleMode();
             return result;

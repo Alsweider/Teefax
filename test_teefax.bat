@@ -282,6 +282,41 @@ set T=--macro add ohne Name gibt Exit 1
 "%EXE%" --macro add >nul 2>&1
 call :chk %errorlevel% 1
 
+rem ── 7b. Makro: Anzeige beim Start und Vorrang der Kommandozeile ──────
+rem  Geprueft wird an der Startmeldung (stdout). --lang de legt die Sprache
+rem  unabhaengig vom System fest ("Makro: ", "Zaehler: ").
+rem  Das Makro dauert 3 s; jeder Aufruf mit eigener Zeit (1s) laeuft nur 1 s,
+rem  und genau das (statt 3s+1s = 4s) wird geprueft.
+
+"%EXE%" --macro add ttzeit 3s --mute --nomsg >nul 2>&1
+
+"%EXE%" ttzeit 1s --lang de >"%TEMP%\tfx_m1.txt" 2>&1
+set T=Makro-Aufruf zeigt den Makronamen in der Startmeldung
+findstr /c:"Makro: \"ttzeit\"" "%TEMP%\tfx_m1.txt" >nul
+call :chk %errorlevel% 0
+
+set T=Zeit auf der Kommandozeile ersetzt die Makrozeit (1s statt 4s)
+findstr /c:"Zaehler: 1s" "%TEMP%\tfx_m1.txt" >nul
+call :chk %errorlevel% 0
+
+"%EXE%" 1s ttzeit --lang de >"%TEMP%\tfx_m2.txt" 2>&1
+set T=Zeit vor dem Makronamen ersetzt die Makrozeit ebenfalls
+findstr /c:"Zaehler: 1s" "%TEMP%\tfx_m2.txt" >nul
+call :chk %errorlevel% 0
+
+"%EXE%" ttzeit 1 --lang de >"%TEMP%\tfx_m3.txt" 2>&1
+set T=Nackte Zahl nach dem Makronamen ersetzt die Makrozeit (1s)
+findstr /c:"Zaehler: 1s" "%TEMP%\tfx_m3.txt" >nul
+call :chk %errorlevel% 0
+
+"%EXE%" 1s --mute --nomsg --lang de >"%TEMP%\tfx_m4.txt" 2>&1
+set T=Ohne Makro erscheint kein Makro-Zusatz in der Startmeldung
+findstr /c:"Makro:" "%TEMP%\tfx_m4.txt" >nul
+call :chk %errorlevel% 1
+
+"%EXE%" --macro remove ttzeit >nul 2>&1
+del "%TEMP%\tfx_m1.txt" "%TEMP%\tfx_m2.txt" "%TEMP%\tfx_m3.txt" "%TEMP%\tfx_m4.txt" >nul 2>&1
+
 rem Aufraumen: INI entfernen, falls vom Makro-Test erzeugt
 if exist teefax.ini (
     findstr /v /i "^macro " teefax.ini >nul 2>&1

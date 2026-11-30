@@ -95,6 +95,9 @@ teefax --macro add tea 3m "Tea is ready!"
 # Run the macro
 teefax tea
 
+# Run the macro with a different time (replaces the stored time)
+teefax tea 5m
+
 # List all macros
 teefax --macro list
 
@@ -102,7 +105,9 @@ teefax --macro list
 teefax --macro remove tea
 ```
 
-Macros are stored as `macro <name> = <arguments>` lines in `teefax.ini`. Names may only contain letters and digits, and must not clash with reserved option names (e.g. `--loop`). When a macro is called, its stored arguments are expanded automatically before all other parameters are evaluated.
+Macros are stored as `macro <name> = <arguments>` lines in `teefax.ini`. Names may only contain letters and digits, and must not clash with reserved option names (e.g. `--loop`). When a macro is called, its stored arguments are expanded automatically before all other parameters are evaluated. On start-up, Teefax names the macro that was called in the start line (`… | Macro: "tea"`).
+
+Anything additionally given when calling a macro takes precedence over it: a time replaces the macro's time, and text replaces the macro's note, regardless of the order. All other options stored in the macro are kept. If the macro contains a fixed point in time (`--at`), that remains authoritative and an additional duration is ignored.
 
 ---
 
