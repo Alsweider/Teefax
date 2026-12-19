@@ -38,8 +38,6 @@ Ich habe lange [Timerle](https://www.jfsoftware.de/timerle.htm) von JFSoftware v
 
 ## Installation
 
-**Hinweis zu Windows SmartScreen:** Lade die offizielle `teefax.exe` von der GitHub-Release-Seite herunter. Pro Version steht dort eine geprüfte EXE bereit. [Microsoft Defender SmartScreen](https://learn.microsoft.com/de-de/windows/apps/package-and-deploy/smartscreen-reputation) kann eine neue oder wenig bekannte unsignierte Datei trotzdem als unbekannte App melden.
-
 1. Die aktuelle `teefax.exe` von [Releases](https://github.com/Alsweider/Teefax/releases/latest) herunterladen.
 2. Die Datei an einem beliebigen Ort ablegen, z. B. `C:\Tools\Teefax\`.
 3. Optional: Den Ordner als `PATH`-Eintrag in den Systemvariablen ergänzen. Danach ist `teefax` direkt in der Kommandozeile und im Ausführen-Dialog (`Win+R`) verfügbar, ohne zum Ordner navigieren zu müssen. Mit PowerShell (kein Adminrecht erforderlich, Pfad anpassen):
@@ -56,11 +54,13 @@ Den Timer jederzeit beenden: Konsolenfenster schließen oder `Strg`+`C` drücken
 
 ## Hinweise
 
-### Virenschutzprogramme
+### Windows SmartScreen und Virenschutzprogramme
 
-Eine konkrete Virenmeldung ist nicht dasselbe wie die SmartScreen-Warnung „Unbekannte App“. Lass eine blockierte Datei gesperrt und melde den Erkennungsnamen und die Teefax-Version in den [GitHub-Issues](https://github.com/Alsweider/Teefax/issues).
+Beim ersten Herunterladen kann Windows SmartScreen warnen (*„Der Computer wurde durch Windows geschützt"*). Zum Fortsetzen auf **„Weitere Informationen" → „Trotzdem ausführen"** klicken.
 
-Teefax ist quelloffen. Der [Quellcode](https://github.com/Alsweider/Teefax) lässt sich unabhängig prüfen und selbst kompilieren.
+Einzelne Virenschutzprogramme können Teefax fälschlicherweise als verdächtig einstufen. Teefax verwendet Windows-Schnittstellen, die auch von Schadsoftware missbraucht werden, etwa das zeitgesteuerte Ausführen von Programmen (`--cmd`), das Öffnen von Dateien (`--open`) und die Fensterfokus-Steuerung (`--focus`). Es handelt sich um einen Fehlalarm.
+
+Teefax ist quelloffen. Der vollständige Code liegt auf [GitHub](https://github.com/Alsweider/Teefax) und lässt sich unabhängig prüfen oder selbst kompilieren. Für einen schnellen Scan eignet sich [VirusTotal](https://www.virustotal.com).
 
 ### Bluetooth-Kopfhörer
 
