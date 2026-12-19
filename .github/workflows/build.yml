@@ -1,15 +1,17 @@
-name: Build & Release
+name: Build & Release-Entwurf
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
-# Läuft automatisch bei einem neuen Version-Tag (z. B. git tag v0.27.5 && git push origin v0.27.5)
-# Manuell auslösbar über GitHub Actions → "Run workflow" (zum Testen ohne Release)
+# Vorbereitungszweige und manuelle Builds liefern nur Artefakte.
+# Ein neuer Versions-Tag erzeugt einen Entwurf, keine Veroeffentlichung.
 on:
   push:
+    branches:
+      - 'release-prep/**'
     tags:
       - 'v*.*.*'
   workflow_dispatch:
@@ -21,13 +23,10 @@ jobs:
     steps:
       - name: Code auschecken
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      # Qt installieren - nur fuer qmake + MinGW-Compiler.
-      # Qt-Bibliotheken landen NICHT im Binary (CONFIG -= qt in Teefax.pro).
-      # Lokale Umgebung: Qt 6.5.3 / MinGW 11.2.0 (mingw1120_64).
-      # MinGW wird automatisch als Teil des Qt-Pakets mitinstalliert -
-      # kein separater tools-Parameter noetig.
-      # Cache spart ~2 Minuten bei Folge-Builds.
+      # Qt wird nur fuer qmake und MinGW benoetigt.
       - name: Qt + MinGW installieren
         uses: jurplel/install-qt-action@v4
         with:
@@ -35,35 +34,55 @@ jobs:
           arch: 'win64_mingw'
           cache: true
 
-      # Release-Build via qmake + mingw32-make.
-      # Die statischen Flags (-static-libgcc -static-libstdc++ -static) aus
-      # Teefax.pro sorgen dafuer, dass die .exe keine MinGW-DLLs benoetigt.
       - name: Build (Release)
         shell: cmd
         run: |
           qmake Teefax.pro CONFIG+=release
           mingw32-make -j4
 
-      # Kurztest: Binary starten und Exit-Code 0 pruefen.
-      # Liefert auch die Versionsnummer fuer das Build-Log.
-      - name: Kurztest
-        shell: cmd
-        run: release\teefax.exe --version
+      - name: Version in Programm, EXE und Tag abgleichen
+        shell: pwsh
+        env:
+          TEEFAX_REF_TYPE: ${{ github.ref_type }}
+          TEEFAX_REF_NAME: ${{ github.ref_name }}
+        run: |
+          $param = @{ Binary = 'release\teefax.exe' }
+          if ($env:TEEFAX_REF_TYPE -eq 'tag') { $param.Tag = $env:TEEFAX_REF_NAME }
+          ./tests/check-release-version.ps1 @param
+          $hash = (Get-FileHash -LiteralPath 'release\teefax.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath 'release\SHA256SUMS.txt' -Value "$hash  teefax.exe" -Encoding ascii
 
-      # Artefakt hochladen - verfuegbar unter Actions → Workflow-Run → Artifacts.
-      # Nuetzlich zum manuellen Download auch ohne Tag/Release.
-      - name: Artefakt hochladen
+      - name: Gepruefte EXE hochladen
         uses: actions/upload-artifact@v4
         with:
           name: teefax-${{ github.ref_name }}
-          path: release\teefax.exe
+          path: |
+            release/teefax.exe
+            release/SHA256SUMS.txt
           if-no-files-found: error
 
-      # GitHub Release anlegen (nur bei Tag-Pushes, nicht bei workflow_dispatch).
-      - name: GitHub Release erstellen
-        if: startsWith(github.ref, 'refs/tags/')
+  release-draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Gepruefte EXE herunterladen
+        uses: actions/download-artifact@v4
+        with:
+          name: teefax-${{ github.ref_name }}
+          path: release
+
+      - name: Pruefsumme der EXE vergleichen
+        working-directory: release
+        run: sha256sum --strict --check SHA256SUMS.txt
+
+      - name: Unveroeffentlichten GitHub-Entwurf anlegen
         uses: softprops/action-gh-release@v2
         with:
-          files: release\teefax.exe
+          tag_name: ${{ github.ref_name }}
+          draft: true
+          files: release/teefax.exe
           fail_on_unmatched_files: true
           generate_release_notes: true

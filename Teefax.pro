@@ -6,7 +6,7 @@ CONFIG -= qt
 
 LIBS += -lwinmm
 
-VERSION = 0.31.3
+VERSION = 0.31.4
 # Bei geänderter VERSION muss der inkrementelle Build main.cpp neu kompilieren.
 TEEFAX_VERSION_HEADER = $$OUT_PWD/teefax_version.h
 TEEFAX_VERSION_CONTENT = "$$LITERAL_HASH define PRG_VERSION \"$$VERSION\""
