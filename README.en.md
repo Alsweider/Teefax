@@ -8,7 +8,11 @@ It was built as a faster, scriptable alternative to GUI timers: a single command
 
 **Latest release: [Download](https://github.com/Alsweider/Teefax/releases/latest)**
 
-<img width="200" height="200" alt="icon" src="https://github.com/user-attachments/assets/22f7878a-98b6-4bac-ba9f-53583990aab2" />
+<a href="http://www.youtube.com/watch?feature=player_embedded&v=Q_2kxAtrrMo" target="_blank">
+ <img src="http://img.youtube.com/vi/Q_2kxAtrrMo/mqdefault.jpg" alt="Watch the video" width="320" height="240" border="10" />
+</a>
+
+<img width="200" height="200" alt="icon" src="https://github.com/user-attachments/assets/7cd1ff05-8dfc-4c0c-a899-534fc7526802" />
 
 ![teefax3](https://github.com/user-attachments/assets/b923ca54-9185-4cb9-a3c7-5686e9508086)
 ![teefax4](https://github.com/user-attachments/assets/f7bb81db-b6c0-45da-822e-8e5a7bac5682)
