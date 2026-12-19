@@ -872,7 +872,7 @@ chrono::system_clock::time_point nextDailyTarget(
         auto target = system_clock::from_time_t(tt);
         // if (target <= now) target += hours(24);
         if (target <= now) {
-            // mktime may have normalized a nonexistent local time. Reuse the requested time tomorrow.
+            // mktime kann eine nicht existierende Uhrzeit normalisieren. Morgen wieder die gewünschte Uhrzeit verwenden.
             candidate = local;
             candidate.tm_mday += 1;
             candidate.tm_hour = h;

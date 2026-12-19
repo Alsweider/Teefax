@@ -4,7 +4,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-# Compile the production function with a fixed clock; never change the Windows clock or zone.
+# Testet die Originalfunktion mit fester Uhrzeit, ohne die Windows-Uhr oder Zeitzone zu ändern.
 $text = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Source).Path)
 $match = [regex]::Match($text, '(?ms)^chrono::system_clock::time_point nextDailyTarget\(.*?^\}')
 if (!$match.Success -or !$match.Value.Contains('auto now = system_clock::now();')) {
@@ -57,7 +57,7 @@ static bool check(const char* label, TP now, const Times& alarms, TP expected) {
 }
 
 int main() {
-    // This affects only the test process. Search March and April because CRT versions can differ.
+    // Gilt nur für den Testprozess. Je nach CRT-Version kann die Zeitumstellung im März oder April liegen.
     if (_putenv_s("TZ", "PST8PDT") != 0) return 2;
     _tzset();
     int gapMonth = 0, gapDay = 0;
