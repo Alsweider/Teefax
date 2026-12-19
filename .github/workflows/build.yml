@@ -55,7 +55,7 @@ jobs:
       - name: Gepruefte EXE hochladen
         uses: actions/upload-artifact@v4
         with:
-          name: teefax-${{ github.ref_name }}
+          name: teefax-release-binary
           path: |
             release/teefax.exe
             release/SHA256SUMS.txt
@@ -71,7 +71,7 @@ jobs:
       - name: Gepruefte EXE herunterladen
         uses: actions/download-artifact@v4
         with:
-          name: teefax-${{ github.ref_name }}
+          name: teefax-release-binary
           path: release
 
       - name: Pruefsumme der EXE vergleichen
