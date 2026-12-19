@@ -34,6 +34,10 @@ jobs:
           arch: 'win64_mingw'
           cache: true
 
+      - name: Alarmplanung bei Zeitumstellungen pruefen
+        shell: pwsh
+        run: ./tests/test-daily-schedule.ps1
+
       - name: Build (Release)
         shell: cmd
         run: |

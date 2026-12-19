@@ -391,15 +391,25 @@ long long millisecondsUntilTime(int hour, int minute, int second = 0) {
     tm local;
     if (localtime_s(&local, &tnow) != 0) return 0;
 
-    local.tm_hour = hour;
-    local.tm_min  = minute;
-    local.tm_sec  = second;
-    local.tm_isdst = -1; // Zeitumstellung
+    // Den Folgetag als Ortszeit berechnen, nicht als 24 Stunden Abstand.
+    auto localTarget = [&](int dayOffset) {
+        tm candidate = local;
+        candidate.tm_mday += dayOffset;
+        candidate.tm_hour = hour;
+        candidate.tm_min = minute;
+        candidate.tm_sec = second;
+        candidate.tm_isdst = -1;
+        return mktime(&candidate);
+    };
 
-    time_t target_t = mktime(&local);
+    time_t target_t = localTarget(0);
     if (target_t == -1) return 0;
     auto target = system_clock::from_time_t(target_t);
-    if (target <= now) target += hours(24);
+    if (target <= now) {
+        target_t = localTarget(1);
+        if (target_t == -1) return 0;
+        target = system_clock::from_time_t(target_t);
+    }
 
     long long diff = duration_cast<milliseconds>(target - now).count();
     return clampMs(static_cast<long double>(diff));
