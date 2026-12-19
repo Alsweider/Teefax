@@ -7,7 +7,12 @@ CONFIG -= qt
 LIBS += -lwinmm
 
 VERSION = 0.31.3
-DEFINES += PRG_VERSION=\\\"$$VERSION\\\" \
+# Make VERSION a real compile dependency for incremental builds.
+TEEFAX_VERSION_HEADER = $$OUT_PWD/teefax_version.h
+TEEFAX_VERSION_CONTENT = "$$LITERAL_HASH define PRG_VERSION \"$$VERSION\""
+!write_file("$$TEEFAX_VERSION_HEADER", TEEFAX_VERSION_CONTENT): error("Could not write Teefax version header")
+INCLUDEPATH += "$$OUT_PWD"
+HEADERS += "$$TEEFAX_VERSION_HEADER"
 
 QMAKE_TARGET_COMPANY     = "Alsweider"
 QMAKE_TARGET_PRODUCT     = "Teefax"

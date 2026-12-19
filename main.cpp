@@ -1,3 +1,4 @@
+#include "teefax_version.h"
 #include <iostream>
 #include "i18n.h" // Übersetzungen
 #include <chrono>
