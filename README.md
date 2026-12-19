@@ -5,9 +5,13 @@ Teefax ist ein Kommandozeilen-Küchenwecker für Windows. Als Parameter erwartet
 
 **Neueste Version: [Herunterladen](https://github.com/Alsweider/Teefax/releases/latest)**
 
-<img width="200" height="200" alt="icon" src="https://github.com/user-attachments/assets/7cd1ff05-8dfc-4c0c-a899-534fc7526802" />
-
 Ich habe lange [Timerle](https://www.jfsoftware.de/timerle.htm) von JFSoftware verwendet, um Tee zu kochen. Timerle wurde seit 2006 nicht mehr vom Entwickler aktualisiert, aber funktioniert unverändert und ist ein ausreichend präziser GUI-Timer für den Alltag. Für meine Bedürfnisse war der Funktionsumfang allerdings noch verbesserungswürdig und auch die Genauigkeit der Zeitlogik lässt sich mit aktuellen Mitteln besser umsetzen. Darum ist Teefax als schnelle, skriptfähige Alternative zu GUI-Timern entstanden. Ein einziger Befehl wie `teefax 3m` startet sofort einen 3-Minuten-Zähler. Mit einer Desktop-Verknüpfung reicht schon ein Klick. 
+
+<a href="http://www.youtube.com/watch?feature=player_embedded&v=Q_2kxAtrrMo" target="_blank">
+ <img src="http://img.youtube.com/vi/Q_2kxAtrrMo/mqdefault.jpg" alt="Watch the video" width="320" height="240" border="10" />
+</a>
+
+<img width="200" height="200" alt="icon" src="https://github.com/user-attachments/assets/7cd1ff05-8dfc-4c0c-a899-534fc7526802" />
 
 ![teefax3](https://github.com/user-attachments/assets/b923ca54-9185-4cb9-a3c7-5686e9508086)
 ![teefax4](https://github.com/user-attachments/assets/f7bb81db-b6c0-45da-822e-8e5a7bac5682)
