@@ -40,6 +40,8 @@ It was built as a faster, scriptable alternative to GUI timers: a single command
 
 ## Installation
 
+**Windows SmartScreen:** Download the official `teefax.exe` from the GitHub Releases page. Each release provides one tested executable. [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) may still warn that a new or unfamiliar unsigned file is an unrecognised app.
+
 1. Download the latest `teefax.exe` from [Releases](https://github.com/Alsweider/Teefax/releases/latest).
 2. Place it anywhere you like, e.g. `C:\Tools\Teefax\`.
 3. Optionally, add the folder to your system `PATH` so you can call `teefax` from any terminal or the Run dialog (`Win+R`). With PowerShell (no admin rights required, adjust the path):
@@ -56,13 +58,11 @@ To stop the timer at any time, close the console window or press `Ctrl+C`.
 
 ## Notes
 
-### Windows SmartScreen and antivirus software
+### Antivirus software
 
-When downloading for the first time, Windows SmartScreen may warn (*"Windows protected your PC"*). To proceed, click **"More info" → "Run anyway"**.
+A specific malware detection is not the same as a SmartScreen warning about an unrecognised app. Leave blocked files blocked and report the detection name and Teefax version in [GitHub Issues](https://github.com/Alsweider/Teefax/issues).
 
-Some antivirus programmes may incorrectly flag Teefax as suspicious. Teefax uses Windows APIs that are also misused by malware, such as launching programmes on a schedule (`--cmd`), opening files (`--open`), and controlling window focus (`--focus`). This is a false positive.
-
-Teefax is open source. The full code is on [GitHub](https://github.com/Alsweider/Teefax) and can be independently verified or compiled from scratch. [VirusTotal](https://www.virustotal.com) can be used for a quick scan.
+Teefax is open source. You can independently inspect and build the [source code](https://github.com/Alsweider/Teefax).
 
 ### Bluetooth headphones
 
