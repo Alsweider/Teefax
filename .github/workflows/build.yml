@@ -50,7 +50,7 @@ jobs:
           if ($env:TEEFAX_REF_TYPE -eq 'tag') { $param.Tag = $env:TEEFAX_REF_NAME }
           ./tests/check-release-version.ps1 @param
           $hash = (Get-FileHash -LiteralPath 'release\teefax.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
-          Set-Content -LiteralPath 'release\SHA256SUMS.txt' -Value "$hash  teefax.exe" -Encoding ascii
+          [IO.File]::WriteAllText((Join-Path $PWD 'release\SHA256SUMS.txt'), "$hash  teefax.exe" + [char]10, [Text.Encoding]::ASCII)
 
       - name: Gepruefte EXE hochladen
         uses: actions/upload-artifact@v4
